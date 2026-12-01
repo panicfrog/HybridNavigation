@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import HybridScreenNativeComponent from './fabric/HybridScreenNativeComponent';
+import { SafeAreaInsetsContext, type EdgeInsets } from './SafeAreaContext';
 
 interface HybridScreenProps {
   routeID: string;
@@ -13,6 +14,8 @@ interface HybridScreenProps {
   onDidDisappear?: (routeID: string) => void;
 }
 
+const ZERO_INSETS: EdgeInsets = { top: 0, bottom: 0, left: 0, right: 0 };
+
 export default function HybridScreen({
   routeID,
   routePath,
@@ -23,6 +26,8 @@ export default function HybridScreen({
   onWillDisappear,
   onDidDisappear,
 }: HybridScreenProps) {
+  const [insets, setInsets] = useState<EdgeInsets>(ZERO_INSETS);
+
   return (
     <HybridScreenNativeComponent
       style={StyleSheet.absoluteFill}
@@ -32,8 +37,9 @@ export default function HybridScreen({
       onWillAppear={(e) => onWillAppear?.(e.nativeEvent.routeID)}
       onDidAppear={(e) => onDidAppear?.(e.nativeEvent.routeID)}
       onWillDisappear={(e) => onWillDisappear?.(e.nativeEvent.routeID)}
-      onDidDisappear={(e) => onDidDisappear?.(e.nativeEvent.routeID)}>
-      {children}
+      onDidDisappear={(e) => onDidDisappear?.(e.nativeEvent.routeID)}
+      onSafeAreaInsetsChange={(e) => setInsets(e.nativeEvent)}>
+      <SafeAreaInsetsContext.Provider value={insets}>{children}</SafeAreaInsetsContext.Provider>
     </HybridScreenNativeComponent>
   );
 }

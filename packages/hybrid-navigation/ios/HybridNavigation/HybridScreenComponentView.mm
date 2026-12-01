@@ -118,6 +118,24 @@ namespace react = facebook::react;
   }
 }
 
+- (void)emitSafeAreaInsetsChange
+{
+  if (_eventEmitter) {
+    UIEdgeInsets insets = self.safeAreaInsets;
+    std::static_pointer_cast<const react::HybridScreenEventEmitter>(_eventEmitter)
+        ->onSafeAreaInsetsChange(
+            {.top = insets.top, .bottom = insets.bottom, .left = insets.left, .right = insets.right});
+  }
+}
+
+// self.view == self（HybridScreenController 把本 view 直接设为 VC 的 rootView），
+// 所以这里的 safeAreaInsets 就是所属 VC 的真实安全区（含 nav bar / home indicator）。
+- (void)safeAreaInsetsDidChange
+{
+  [super safeAreaInsetsDidChange];
+  [self emitSafeAreaInsetsChange];
+}
+
 #pragma mark - Dynamic frameworks support
 
 #ifdef RCT_DYNAMIC_FRAMEWORKS

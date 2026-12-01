@@ -8,10 +8,11 @@ import android.view.LayoutInflater
 import android.view.animation.Animation
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import com.hybridnavigation.fabric.HybridScreenView
 
@@ -153,11 +154,18 @@ class YYPRouterScreenFragment(
                 LinearLayout.LayoutParams(2 * hPad, LinearLayout.LayoutParams.MATCH_PARENT),
             )
 
-            // 状态栏 inset（edge-to-edge 下 header 顶到状态栏）
-            setOnApplyWindowInsetsListener { v, insets ->
-                val bars = insets.getInsets(WindowInsets.Type.systemBars())
+            // 状态栏 inset（edge-to-edge 下 header 顶到状态栏）。
+            // 只清掉自己用 padding 处理掉的 systemBars().top，其余类型（含 IME）原样往下传，
+            // 不能 return CONSUMED —— 那会把键盘等所有其它 inset 一并吞掉，页面里的 TextInput 收不到。
+            ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
                 v.setPadding(v.paddingLeft, bars.top, v.paddingRight, v.paddingBottom)
-                WindowInsets.CONSUMED
+                WindowInsetsCompat.Builder(insets)
+                    .setInsets(
+                        WindowInsetsCompat.Type.systemBars(),
+                        androidx.core.graphics.Insets.of(bars.left, 0, bars.right, bars.bottom),
+                    )
+                    .build()
             }
         }
     }

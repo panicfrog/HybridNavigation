@@ -11,3 +11,7 @@ export {
 export { registerScreens } from './registerScreens';
 export { INDEX_PATH } from './types';
 export type { ScreenDefinition, ScreenRegistry } from './types';
+export { useSafeAreaInsets } from './SafeAreaContext';
+export type { EdgeInsets } from './SafeAreaContext';
+export { default as SafeAreaView } from './SafeAreaView';
+export type { SafeAreaViewProps } from './SafeAreaView';

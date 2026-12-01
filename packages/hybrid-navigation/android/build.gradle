@@ -37,6 +37,8 @@ dependencies {
   // 路由栈用 Fragment 承载
   implementation "androidx.fragment:fragment:${safeExtGet("fragmentVersion", "1.8.6")}"
   implementation "androidx.activity:activity:${safeExtGet("activityVersion", "1.10.1")}"
+  // WindowInsetsCompat：header 只消费自己处理掉的 systemBars().top，其余（含 IME）继续往下传
+  implementation "androidx.core:core-ktx:${safeExtGet("coreKtxVersion", "1.13.1")}"
 }
 
 // 库模式：仅声明 codegen，不做 autolinking（那是 app 的事）

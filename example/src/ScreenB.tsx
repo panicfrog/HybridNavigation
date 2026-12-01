@@ -36,6 +36,18 @@ export default function ScreenB({ params }: ScreenBProps) {
         <Text style={styles.buttonText}>Push Native Screen C →</Text>
       </TouchableOpacity>
       <TouchableOpacity
+        style={styles.button}
+        onPress={async () => {
+          try {
+            await pushRoute('E');
+            console.log('[ScreenB] E push 完成');
+          } catch (e) {
+            console.error('[ScreenB] pushRoute E failed:', e);
+          }
+        }}>
+        <Text style={styles.buttonText}>Push E（键盘 + Safe Area 测试）→</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
         style={[styles.button, styles.badButton]}
         onPress={async () => {
           try {

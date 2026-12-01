@@ -5,8 +5,13 @@ import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.graphics.Insets
+import androidx.core.view.OnApplyWindowInsetsListener
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.facebook.react.ReactRootView
 import com.facebook.react.common.annotations.UnstableReactNativeAPI
+import com.facebook.react.uimanager.PixelUtil
 import com.facebook.react.uimanager.ThemedReactContext
 import com.facebook.react.uimanager.JSTouchDispatcher
 import com.facebook.react.uimanager.RootView
@@ -32,13 +37,35 @@ import com.hybridnavigation.router.YYPRouterConstants
 class HybridScreenView(
     private val reactContext: ThemedReactContext,
 ) : ReactViewGroup(reactContext),
-    RootView {
+    RootView,
+    OnApplyWindowInsetsListener {
 
     var routeID: String? = null
     var routePath: String? = null
     var container: HybridContainerView? = null
 
     private val jsTouchDispatcher = JSTouchDispatcher(this)
+    private var lastSafeAreaInsets: Insets? = null
+
+    init {
+        ViewCompat.setOnApplyWindowInsetsListener(this, this)
+    }
+
+    // 只上报 systemBars + displayCutout（不含 IME —— 键盘不算 safe area，跟 iOS 语义一致）。
+    // 原样返回 insets，不消费：保证 IME 等其它类型还能继续往子树传，供 RN 自己的键盘逻辑用。
+    override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        if (bars != lastSafeAreaInsets) {
+            lastSafeAreaInsets = bars
+            emitter.emitSafeAreaInsetsChange(
+                top = PixelUtil.toDIPFromPixel(bars.top.toFloat()).toDouble(),
+                bottom = PixelUtil.toDIPFromPixel(bars.bottom.toFloat()).toDouble(),
+                left = PixelUtil.toDIPFromPixel(bars.left.toFloat()).toDouble(),
+                right = PixelUtil.toDIPFromPixel(bars.right.toFloat()).toDouble(),
+            )
+        }
+        return insets
+    }
 
     private val eventDispatcher
         get() = UIManagerHelper.getEventDispatcher(reactContext, UIManagerType.FABRIC)

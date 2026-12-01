@@ -66,16 +66,20 @@ public class YYPNavigationModule: RCTEventEmitter {
                       paramsJson: String,
                       resolver resolve: @escaping RCTPromiseResolveBlock,
                       rejecter reject: @escaping RCTPromiseRejectBlock) {
-    guard let jsonData = paramsJson.data(using: .utf8) else {
-      reject("invalid_utf8", "paramsJSON is not valid UTF8", nil)
-      return
-    }
     let params: [String: Any]?
-    do {
-      params = try JSONSerialization.jsonObject(with: jsonData) as? [String: Any]
-    } catch {
-      reject("params_decode_failed", "Failed to decode paramsJSON: \(error.localizedDescription)", error)
-      return
+    if paramsJson.isEmpty {
+      params = nil
+    } else {
+      guard let jsonData = paramsJson.data(using: .utf8) else {
+        reject("invalid_utf8", "paramsJSON is not valid UTF8", nil)
+        return
+      }
+      do {
+        params = try JSONSerialization.jsonObject(with: jsonData) as? [String: Any]
+      } catch {
+        reject("params_decode_failed", "Failed to decode paramsJSON: \(error.localizedDescription)", error)
+        return
+      }
     }
     DispatchQueue.main.async {
       do {

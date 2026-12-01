@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { INDEX_PATH, type ScreenRegistry } from '@yyp/hybrid-navigation';
 import ScreenB from './ScreenB';
 import ScreenD from './ScreenD';
+import ScreenE from './ScreenE';
 import ScreenRoot from './ScreenRoot';
 
 /// routePath → RN 页面定义。新增 RN 页面：在这里加一行。
@@ -18,6 +19,10 @@ export const screens: ScreenRegistry = {
   D: {
     screen: ScreenD,
     title: 'RN Screen D',
+  },
+  E: {
+    screen: ScreenE,
+    title: 'RN Screen E',
   },
 };
 

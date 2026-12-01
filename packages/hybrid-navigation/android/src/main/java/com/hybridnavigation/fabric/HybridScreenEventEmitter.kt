@@ -30,6 +30,20 @@ internal class HybridScreenEventEmitter(
 
     fun emitNativeDismiss() = dispatch(ROUTE_NATIVE_DISMISS)
 
+    fun emitSafeAreaInsetsChange(top: Double, bottom: Double, left: Double, right: Double) {
+        val target = dispatcher ?: return
+        target.dispatchEvent(
+            SafeAreaInsetsEvent(
+                surfaceId = UIManagerHelper.getSurfaceId(view),
+                viewTag = view.id,
+                top = top,
+                bottom = bottom,
+                left = left,
+                right = right,
+            ),
+        )
+    }
+
     private fun dispatch(eventName: String) {
         val target = dispatcher ?: return
         val routeID = (view as? HybridScreenView)?.routeID.orEmpty()
@@ -59,12 +73,34 @@ internal class HybridScreenEventEmitter(
             }
     }
 
+    private class SafeAreaInsetsEvent(
+        surfaceId: Int,
+        viewTag: Int,
+        private val top: Double,
+        private val bottom: Double,
+        private val left: Double,
+        private val right: Double,
+    ) : Event<SafeAreaInsetsEvent>(surfaceId, viewTag) {
+        override fun getEventName(): String = SAFE_AREA_INSETS_CHANGE
+
+        override fun canCoalesce(): Boolean = false
+
+        override fun getEventData(): com.facebook.react.bridge.WritableMap =
+            com.facebook.react.bridge.Arguments.createMap().apply {
+                putDouble("top", top)
+                putDouble("bottom", bottom)
+                putDouble("left", left)
+                putDouble("right", right)
+            }
+    }
+
     companion object {
         const val ROUTE_WILL_APPEAR = "willAppear"
         const val ROUTE_DID_APPEAR = "didAppear"
         const val ROUTE_WILL_DISAPPEAR = "willDisappear"
         const val ROUTE_DID_DISAPPEAR = "didDisappear"
         const val ROUTE_NATIVE_DISMISS = "nativeDismiss"
+        const val SAFE_AREA_INSETS_CHANGE = "safeAreaInsetsChange"
 
         /** getExportedCustomDirectEventTypeConstants 需要的映射：事件名 → {registrationName} */
         fun directEventTypeConstants(): Map<String, Any> = mapOf(
@@ -73,6 +109,7 @@ internal class HybridScreenEventEmitter(
             ROUTE_WILL_DISAPPEAR to mapOf("registrationName" to "onWillDisappear"),
             ROUTE_DID_DISAPPEAR to mapOf("registrationName" to "onDidDisappear"),
             ROUTE_NATIVE_DISMISS to mapOf("registrationName" to "onNativeDismiss"),
+            SAFE_AREA_INSETS_CHANGE to mapOf("registrationName" to "onSafeAreaInsetsChange"),
         )
     }
 }
