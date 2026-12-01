@@ -31,4 +31,16 @@ Pod::Spec.new do |s|
   s.spm_dependency "swift-json-schema/OrderedJSON"
 
   install_modules_dependencies(s)
+
+  # 手写 C++ ShadowNode/ComponentDescriptor（HybridScreen 真实原生尺寸 → Yoga setSize），
+  # 跟 Android 共用同一份 common/cpp。iOS 侧目前不上报 State（UIKit 自己会正确 resize VC.view），
+  # descriptor 的 adopt() 在 state 为 0 时走 fallback，行为不变。
+  s.subspec "common" do |ss|
+    ss.source_files         = "common/cpp/**/*.{cpp,h}"
+    ss.header_dir           = "react/renderer/components/hybridnavigation"
+    # C++ 头不能进 public umbrella：Swift 侧 -import-underlying-module 会以 ObjC 模式编 umbrella，
+    # <memory>/<cassert> 直接找不到（'memory' file not found）。保持 project 级。
+    ss.private_header_files = "common/cpp/**/*.h"
+    ss.pod_target_xcconfig  = { "HEADER_SEARCH_PATHS" => "\"$(PODS_TARGET_SRCROOT)/common/cpp\"" }
+  end
 end

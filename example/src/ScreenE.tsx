@@ -49,10 +49,11 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
     alignItems: 'center',
     backgroundColor: '#E3F2FD',
     paddingHorizontal: 24,
+    paddingBottom: 24,
   },
   title: { fontSize: 28, fontWeight: 'bold', color: '#0D47A1', marginBottom: 8 },
   subtitle: { fontSize: 16, color: '#1565C0', marginBottom: 12 },

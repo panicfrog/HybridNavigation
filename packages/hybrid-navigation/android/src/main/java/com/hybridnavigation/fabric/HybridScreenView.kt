@@ -1,7 +1,6 @@
 package com.hybridnavigation.fabric
 
 import android.annotation.SuppressLint
-import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -10,8 +9,10 @@ import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.facebook.react.ReactRootView
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.common.annotations.UnstableReactNativeAPI
 import com.facebook.react.uimanager.PixelUtil
+import com.facebook.react.uimanager.StateWrapper
 import com.facebook.react.uimanager.ThemedReactContext
 import com.facebook.react.uimanager.JSTouchDispatcher
 import com.facebook.react.uimanager.RootView
@@ -46,9 +47,16 @@ class HybridScreenView(
 
     private val jsTouchDispatcher = JSTouchDispatcher(this)
     private var lastSafeAreaInsets: Insets? = null
+    private var stateWrapper: StateWrapper? = null
+    private var lastFrameWidth = -1
+    private var lastFrameHeight = -1
 
     init {
         ViewCompat.setOnApplyWindowInsetsListener(this, this)
+    }
+
+    fun setStateWrapper(wrapper: StateWrapper?) {
+        stateWrapper = wrapper
     }
 
     // 只上报 systemBars + displayCutout（不含 IME —— 键盘不算 safe area，跟 iOS 语义一致）。
@@ -95,11 +103,23 @@ class HybridScreenView(
     // region - JS 触摸转发
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        Log.d(
-            "YYPNavScreen",
-            "onLayout $l,$t-$r,$b changed=$changed parent=${parent?.javaClass?.simpleName}",
-        )
         super.onLayout(changed, l, t, r, b)
+
+        // 上报真实原生尺寸给 ShadowNode State（common/cpp HybridScreenComponentDescriptor 用它
+        // 覆盖 Yoga 从 App 根 Surface 拿到的全屏约束）。键盘弹起导致 Fragment wrapper 收缩时，
+        // 这里会拿到新的真实高度，Yoga 重新按这个高度布局子树，KeyboardAvoidingView 才能正确避让。
+        val width = r - l
+        val height = b - t
+        if (width != lastFrameWidth || height != lastFrameHeight) {
+            lastFrameWidth = width
+            lastFrameHeight = height
+            stateWrapper?.updateState(
+                Arguments.createMap().apply {
+                    putDouble("frameWidth", PixelUtil.toDIPFromPixel(width.toFloat()).toDouble())
+                    putDouble("frameHeight", PixelUtil.toDIPFromPixel(height.toFloat()).toDouble())
+                },
+            )
+        }
     }
 
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean {

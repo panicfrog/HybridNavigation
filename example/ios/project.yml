@@ -4,6 +4,11 @@ options:
   deploymentTarget:
     iOS: "17.0"
   developmentTeam: E394H7ER8M
+  # objectVersion 77（XcodeGen 2.44+ 默认）会让 CocoaPods 生成的 Pods.xcodeproj 也用 77，
+  # 而 Xcode 26 加载 77 + cocoapods-spm 写入的 SPM 引用时崩溃（"project is damaged"），
+  # 且 Pod::Project 的顺序 UUID 计数器在增量安装时会撞上 rootObject 的 ...00000000。
+  # 固定 Xcode 14 格式（objectVersion 56）规避两个问题。
+  projectFormat: xcode14_0
 
 settings:
   base:

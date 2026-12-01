@@ -6,6 +6,7 @@
 #import <React/RCTSurfaceTouchHandler.h>
 #import <react/renderer/components/hybridnavigation/ComponentDescriptors.h>
 #import <react/renderer/components/hybridnavigation/EventEmitters.h>
+#import <react/renderer/components/hybridnavigation/HybridScreenComponentDescriptor.h>
 #import <react/renderer/components/hybridnavigation/Props.h>
 #import <react/renderer/components/hybridnavigation/RCTComponentViewHelpers.h>
 

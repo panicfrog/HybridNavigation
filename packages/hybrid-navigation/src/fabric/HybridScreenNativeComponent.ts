@@ -22,4 +22,7 @@ export interface NativeProps extends ViewProps {
   onSafeAreaInsetsChange?: CT.DirectEventHandler<SafeAreaInsetsEvent> | undefined;
 }
 
-export default codegenNativeComponent<NativeProps>('HybridScreen');
+// interfaceOnly: true —— 跳过 codegen 自动生成 ShadowNode/ComponentDescriptor，
+// 由 common/cpp 里手写的 HybridScreenShadowNode/HybridScreenComponentDescriptor 接管
+// （Props/EventEmitters/States 仍照常生成）。参考 react-native-safe-area-context 的 RNCSafeAreaView。
+export default codegenNativeComponent<NativeProps>('HybridScreen', { interfaceOnly: true });

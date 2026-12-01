@@ -5,6 +5,29 @@ PODS:
   - hermes-engine/Pre-built (250829098.0.10)
   - HybridNavigation (0.1.0):
     - hermes-engine
+    - HybridNavigation/common (= 0.1.0)
+    - RCTRequired
+    - RCTTypeSafety
+    - React-Core
+    - React-Core-prebuilt
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - HybridNavigation/common (0.1.0):
+    - hermes-engine
     - RCTRequired
     - RCTTypeSafety
     - React-Core
@@ -2074,7 +2097,7 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   FBLazyVector: c00c20551d40126351a6783c47ce75f5b374851b
   hermes-engine: a734f37563e6d9fa21518c32760ffc691ddf1f8e
-  HybridNavigation: 85f53223db65f0f6323b9a0ed3822e076a19e475
+  HybridNavigation: 232d8ed1b9cbfa51de0c00f728df3aa2e7781364
   RCTDeprecation: 3bb167081b134461cfeb875ff7ae1945f8635257
   RCTRequired: 74839f55d5058a133a0bc4569b0afec750957f64
   RCTSwiftUI: 87a316382f3eab4dd13d2a0d0fd2adcce917361a

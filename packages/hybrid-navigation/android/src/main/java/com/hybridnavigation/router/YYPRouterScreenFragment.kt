@@ -76,6 +76,19 @@ class YYPRouterScreenFragment(
     ): View {
         Log.d(TAG, "onCreateView path=$routePath id=$routeID screen=${screenView.javaClass.simpleName}")
         val host = FrameLayout(requireContext())
+        // Android 15+ 强制 edge-to-edge，adjustResize 不再收缩窗口。
+        // 这里手动把 IME inset 转成 wrapper 的 bottom padding：内容区真实收缩 →
+        // HybridScreenView.onLayout 上报新尺寸 → Yoga setSize → KeyboardAvoidingView 正常避让。
+        // header（状态栏）已在上游消费，此处 bars.bottom 为手势条/导航栏高度，一并垫掉贴底安全区。
+        ViewCompat.setOnApplyWindowInsetsListener(host) { v, insets ->
+            val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            val barsBottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            val bottom = maxOf(imeBottom, barsBottom)
+            if (v.paddingBottom != bottom) {
+                v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, bottom)
+            }
+            insets
+        }
         wrapper = host
         (screenView.parent as? ViewGroup)?.removeView(screenView)
         host.addView(
