@@ -87,7 +87,7 @@ class YYPRouterNavigationContainer(
     }
 
     /** 把页面放到栈底，作为新的 Root（不对应 iOS 的 push）。Root 页不显示导航栏。 */
-    fun setRoot(view: View, routeID: String?, routePath: String) {
+    fun setRoot(view: View, routeID: String?, routePath: String, resizeOnKeyboard: Boolean = false) {
         Log.d("YYPNavContainer", "setRoot path=$routePath view=${view.javaClass.simpleName}")
         fragmentManager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         fragmentManager.fragments
@@ -95,12 +95,12 @@ class YYPRouterNavigationContainer(
             .forEach { fragment ->
                 fragmentManager.beginTransaction().remove(fragment).commitNowAllowingStateLoss()
             }
-        replace(view, routeID, routePath, addToBackStack = false, showHeader = false, headerTitle = null)
+        replace(view, routeID, routePath, addToBackStack = false, showHeader = false, headerTitle = null, resizeOnKeyboard = resizeOnKeyboard)
     }
 
-    fun push(view: View, routeID: String?, routePath: String, headerTitle: String? = null) {
+    fun push(view: View, routeID: String?, routePath: String, headerTitle: String? = null, resizeOnKeyboard: Boolean = false) {
         Log.d("YYPNavContainer", "push path=$routePath id=$routeID view=${view.javaClass.simpleName}")
-        replace(view, routeID, routePath, addToBackStack = true, showHeader = true, headerTitle = headerTitle)
+        replace(view, routeID, routePath, addToBackStack = true, showHeader = true, headerTitle = headerTitle, resizeOnKeyboard = resizeOnKeyboard)
     }
 
     fun pop() {
@@ -117,8 +117,9 @@ class YYPRouterNavigationContainer(
         addToBackStack: Boolean,
         showHeader: Boolean,
         headerTitle: String?,
+        resizeOnKeyboard: Boolean,
     ) {
-        val fragment = YYPRouterScreenFragment(view, routeID, routePath, showHeader, headerTitle) { dismissed ->
+        val fragment = YYPRouterScreenFragment(view, routeID, routePath, showHeader, headerTitle, resizeOnKeyboard) { dismissed ->
             YYPRouter.onScreenFragmentDestroyed(dismissed)
         }
         val transaction = fragmentManager.beginTransaction()

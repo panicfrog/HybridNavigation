@@ -2,12 +2,16 @@ package com.hybridnavigation.router
 
 import android.content.Context
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.animation.Animation
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.view.WindowManager.LayoutParams
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -36,10 +40,47 @@ class YYPRouterScreenFragment(
     val routePath: String,
     private val showHeader: Boolean,
     private val headerTitle: String?,
+    private val resizeOnKeyboard: Boolean,
     private val onNativeDismiss: (YYPRouterScreenFragment) -> Unit,
 ) : Fragment() {
 
     private var wrapper: FrameLayout? = null
+    private var imeBottom = 0
+    private var barsBottom = 0
+    private val location = IntArray(2)
+    private var previousAdjustMode: Int? = null
+    private var layoutObserver: ViewTreeObserver? = null
+    private val beforeDraw = ViewTreeObserver.OnPreDrawListener {
+        if (imeBottom > 0) updateKeyboardLayout()
+        true
+    }
+
+    // Android 10 及以下交由系统执行 adjustPan。Android 11 起可直接获取 IME insets，
+    // 窗口保持完整尺寸，由当前页面决定是否把键盘遮挡量计入布局。
+    private val systemPans: Boolean
+        get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.R && !resizeOnKeyboard
+
+    private fun updateKeyboardLayout() {
+        val host = wrapper ?: return
+        host.getLocationInWindow(location)
+        val hostTop = location[1] - host.translationY.toInt()
+        // 旧系统在 adjustResize 下可能已经缩小了内容区，只计入仍然遮挡 host 的部分。
+        val keyboardTop = host.rootView.height - imeBottom
+        val covered = if (imeBottom > 0) (hostTop + host.height - keyboardTop).coerceIn(0, host.height) else 0
+        val bottom = if (resizeOnKeyboard) maxOf(barsBottom, covered) else barsBottom
+        if (host.paddingBottom != bottom) {
+            host.setPadding(host.paddingLeft, host.paddingTop, host.paddingRight, bottom)
+        }
+
+        val focused = host.findFocus() as? EditText
+        val translation = if (!systemPans && imeBottom > 0 && focused != null) {
+            // 两者在同一窗口内取坐标，包含 ScrollView 的滚动；扣除已有平移以免重复累加。
+            focused.getLocationInWindow(location)
+            val focusedBottom = location[1] - host.translationY.toInt() + focused.height
+            (keyboardTop - focusedBottom).coerceAtMost(0).toFloat()
+        } else 0f
+        if (host.translationY != translation) host.translationY = translation
+    }
 
     val hybridScreen: HybridScreenView?
         get() = screenView as? HybridScreenView
@@ -76,20 +117,15 @@ class YYPRouterScreenFragment(
     ): View {
         Log.d(TAG, "onCreateView path=$routePath id=$routeID screen=${screenView.javaClass.simpleName}")
         val host = FrameLayout(requireContext())
-        // Android 15+ 强制 edge-to-edge，adjustResize 不再收缩窗口。
-        // 这里手动把 IME inset 转成 wrapper 的 bottom padding：内容区真实收缩 →
-        // HybridScreenView.onLayout 上报新尺寸 → Yoga setSize → KeyboardAvoidingView 正常避让。
-        // header（状态栏）已在上游消费，此处 bars.bottom 为手势条/导航栏高度，一并垫掉贴底安全区。
-        ViewCompat.setOnApplyWindowInsetsListener(host) { v, insets ->
-            val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-            val barsBottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
-            val bottom = maxOf(imeBottom, barsBottom)
-            if (v.paddingBottom != bottom) {
-                v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, bottom)
-            }
+        host.clipChildren = false
+        host.clipToPadding = false
+        wrapper = host
+        ViewCompat.setOnApplyWindowInsetsListener(host) { _, insets ->
+            imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            barsBottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            updateKeyboardLayout()
             insets
         }
-        wrapper = host
         (screenView.parent as? ViewGroup)?.removeView(screenView)
         host.addView(
             screenView,
@@ -191,6 +227,19 @@ class YYPRouterScreenFragment(
 
     override fun onResume() {
         super.onResume()
+        val window = requireActivity().window
+        val mode = window.attributes.softInputMode
+        previousAdjustMode = mode and LayoutParams.SOFT_INPUT_MASK_ADJUST
+        val adjustMode = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+            systemPans -> LayoutParams.SOFT_INPUT_ADJUST_PAN
+            else -> LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        }
+        window.setSoftInputMode((mode and LayoutParams.SOFT_INPUT_MASK_ADJUST.inv()) or adjustMode)
+        wrapper?.let { host ->
+            layoutObserver = host.viewTreeObserver.also { it.addOnPreDrawListener(beforeDraw) }
+            ViewCompat.requestApplyInsets(host)
+        }
         Log.d(
             TAG,
             "onResume path=$routePath screenBounds=" +
@@ -202,6 +251,14 @@ class YYPRouterScreenFragment(
     }
 
     override fun onPause() {
+        layoutObserver?.takeIf { it.isAlive }?.removeOnPreDrawListener(beforeDraw)
+        layoutObserver = null
+        previousAdjustMode?.let { previous ->
+            val window = requireActivity().window
+            val mode = window.attributes.softInputMode
+            window.setSoftInputMode((mode and LayoutParams.SOFT_INPUT_MASK_ADJUST.inv()) or previous)
+        }
+        previousAdjustMode = null
         super.onPause()
         Log.d(TAG, "onPause path=$routePath")
         hybridScreen?.emitWillDisappear()

@@ -1,4 +1,4 @@
-import { NativeEventEmitter, NativeModules } from 'react-native';
+import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import { type ScreenDefinition } from './types';
 
@@ -13,7 +13,12 @@ export const hybridNavigationEmitter = new NativeEventEmitter(
 /// title 作为原生导航栏标题（Android header / iOS UINavigationBar）。
 export function registerScreen(routePath: string, def: ScreenDefinition, module: string = 'default'): void {
   const schemaJSON = def.schema ? JSON.stringify(zodToJsonSchema(def.schema)) : '';
-  YYPNavigationModule.registerScreen(routePath, module, schemaJSON, def.title ?? '');
+  const title = def.title ?? '';
+  if (Platform.OS === 'android') {
+    YYPNavigationModule.registerScreen(routePath, module, schemaJSON, title, def.androidResizeOnKeyboard ?? false);
+  } else {
+    YYPNavigationModule.registerScreen(routePath, module, schemaJSON, title);
+  }
 }
 
 /// 主动 push 一个页面，等原生转场动画完成后 resolve。

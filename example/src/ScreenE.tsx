@@ -17,11 +17,18 @@ export default function ScreenE() {
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.container}>
-        <Text style={styles.title}>RN Screen E</Text>
-        <Text style={styles.subtitle}>键盘避让 + Safe Area 测试页</Text>
-        <Text style={styles.insetsDebug}>
-          safeAreaInsets: top={insets.top.toFixed(1)} bottom={insets.bottom.toFixed(1)}
-        </Text>
+        {/* 顶部固定内容：键盘弹起时应保持原位、不被压缩 */}
+        <View style={styles.topBlock}>
+          <Text style={styles.title}>RN Screen E</Text>
+          <Text style={styles.subtitle}>键盘避让 + Safe Area 测试页</Text>
+          <Text style={styles.insetsDebug}>
+            safeAreaInsets: top={insets.top.toFixed(1)} bottom={insets.bottom.toFixed(1)}
+          </Text>
+        </View>
+        {/* 固定高度区域：不可压缩。剩余空间不足时 Yoga 会溢出，观察谁被挤出去 */}
+        <View style={styles.fixedBlock}>
+          <Text style={styles.spacerText}>固定 500dp 高（flexShrink: 0，不可压缩）</Text>
+        </View>
         <TextInput
           style={styles.input}
           placeholder="点我弹出键盘，验证不被遮挡"
@@ -49,12 +56,28 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: {
     flex: 1,
-    justifyContent: 'flex-end',
-    alignItems: 'center',
     backgroundColor: '#E3F2FD',
     paddingHorizontal: 24,
+    paddingTop: 16,
     paddingBottom: 24,
   },
+  topBlock: {
+    alignItems: 'center',
+  },
+  fixedBlock: {
+    height: 500,
+    flexShrink: 0,
+    alignSelf: 'stretch',
+    marginVertical: 16,
+    borderRadius: 10,
+    backgroundColor: '#BBDEFB',
+    borderWidth: 1,
+    borderColor: '#64B5F6',
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  spacerText: { fontSize: 13, color: '#1565C0', textAlign: 'center', paddingHorizontal: 12 },
   title: { fontSize: 28, fontWeight: 'bold', color: '#0D47A1', marginBottom: 8 },
   subtitle: { fontSize: 16, color: '#1565C0', marginBottom: 12 },
   insetsDebug: { fontSize: 12, color: '#1976D2', marginBottom: 24 },

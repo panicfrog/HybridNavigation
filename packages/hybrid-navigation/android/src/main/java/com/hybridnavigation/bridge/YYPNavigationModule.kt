@@ -54,8 +54,8 @@ class YYPNavigationModule(private val reactContext: ReactApplicationContext) :
     }
 
     @ReactMethod
-    fun registerScreen(routePath: String, module: String, schemaJSON: String, title: String) {
-        YYPRouter.registerScreen(routePath, module, schemaJSON.ifBlank { null }, title.ifBlank { null })
+    fun registerScreen(routePath: String, module: String, schemaJSON: String, title: String, resizeOnKeyboard: Boolean) {
+        YYPRouter.registerScreen(routePath, module, schemaJSON.ifBlank { null }, title.ifBlank { null }, resizeOnKeyboard)
     }
 
     @ReactMethod

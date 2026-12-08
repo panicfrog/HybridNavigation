@@ -12,6 +12,8 @@ export interface ScreenDefinition<P = any> {
   schema?: ZodType<P>;
   /// 导航栏标题（传给原生，Android header / iOS UINavigationBar 显示）
   title?: string;
+  /** Android 键盘弹起时缩小页面并重新布局。默认保持页面高度。 */
+  androidResizeOnKeyboard?: boolean;
 }
 
 /// routePath → 页面定义。RN 页面由业务方提供；原生页面在其原生入口注册。

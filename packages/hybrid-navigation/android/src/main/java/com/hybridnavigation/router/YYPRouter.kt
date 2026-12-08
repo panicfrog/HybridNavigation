@@ -31,6 +31,7 @@ class Registration(
     val isRoot: Boolean = false,
     /** 导航栏标题（对齐 iOS 的 UIViewController.title）。RN 页面默认用 routePath。 */
     val title: String? = null,
+    val resizeOnKeyboard: Boolean = false,
 )
 
 /**
@@ -59,7 +60,7 @@ object YYPRouter {
 
     data class PendingPushContext(
         val id: UUID, val routePath: String, val module: String,
-        val paramsJSON: String?, val title: String?, val completion: (() -> Unit)?
+        val paramsJSON: String?, val registration: Registration, val completion: (() -> Unit)?
     )
 
     /**
@@ -72,8 +73,7 @@ object YYPRouter {
         data class Push(
             val view: View,
             val routeID: String,
-            val routePath: String,
-            val headerTitle: String?,
+            val registration: Registration,
             val completion: (() -> Unit)?,
         ) : PendingOperation()
 
@@ -146,6 +146,7 @@ object YYPRouter {
         createNativeView: (android.content.Context, String?) -> View,
         schemaJSON: String? = null,
         title: String? = null,
+        resizeOnKeyboard: Boolean = false,
     ) {
         ensureListenerRegistered()
         val isRoot = routePath == YYPRouterConstants.ROOT_INDEX_PATH
@@ -157,6 +158,7 @@ object YYPRouter {
             createNativeView = createNativeView,
             isRoot = isRoot,
             title = title,
+            resizeOnKeyboard = resizeOnKeyboard,
         )
         if (isRoot) {
             val context = hostActivity ?: container?.context ?: return
@@ -166,7 +168,7 @@ object YYPRouter {
     }
 
     /** 注册 RN 页面（由 JS 通过 YYPNavigationModule 调用）。与 iOS registerScreen(platform:.reactNative) 对应。 */
-    fun registerScreen(routePath: String, module: String, schemaJSON: String?, title: String? = null) {
+    fun registerScreen(routePath: String, module: String, schemaJSON: String?, title: String? = null, resizeOnKeyboard: Boolean = false) {
         ensureListenerRegistered()
         val isRoot = routePath == YYPRouterConstants.ROOT_INDEX_PATH
         registrations[key(module, routePath)] = Registration(
@@ -177,6 +179,7 @@ object YYPRouter {
             createNativeView = null,
             isRoot = isRoot,
             title = title,
+            resizeOnKeyboard = resizeOnKeyboard,
         )
     }
 
@@ -226,7 +229,7 @@ object YYPRouter {
                 val id = UUID.randomUUID()
                 // 与 iOS 对齐：始终入队，前一个转场完成后链式执行
                 operationQueue.addLast(
-                    PendingOperation.Push(view, id.toString(), routePath, registration.title, completion))
+                    PendingOperation.Push(view, id.toString(), registration, completion))
                 flushOperations()
             }
 
@@ -239,7 +242,7 @@ object YYPRouter {
                     routePath = routePath,
                     module = module,
                     paramsJSON = paramsJSON,
-                    title = registration.title,
+                    registration = registration,
                     completion = completion,
                 )
                 // 泄漏看门狗：Fabric mount 一直不来时（异常路径）告警并清理，Promise 不至于永久挂死
@@ -293,7 +296,7 @@ object YYPRouter {
             is PendingOperation.Push -> {
                 operationQueue.removeFirst()
                 markOperationInFlight(op.completion)
-                host.push(op.view, op.routeID, op.routePath, op.headerTitle)
+                host.push(op.view, op.routeID, op.registration.routePath, op.registration.title, op.registration.resizeOnKeyboard)
             }
 
             is PendingOperation.Pop -> {
@@ -394,7 +397,8 @@ object YYPRouter {
             pendingRootRoutePath = routePath
             return
         }
-        host.setRoot(view, routeID, routePath)
+        val resizeOnKeyboard = routeID?.let { registrations[key(it, routePath)] }?.resizeOnKeyboard ?: false
+        host.setRoot(view, routeID, routePath, resizeOnKeyboard)
         if (routeID != null) {
             activeRouteIDs.add(routeID)
         }
@@ -469,7 +473,7 @@ object YYPRouter {
 
         // RN 页面：入统一操作队列，等前一个转场完成后入栈
         operationQueue.addLast(
-            PendingOperation.Push(view, routeIDString, context.routePath, context.title, context.completion))
+            PendingOperation.Push(view, routeIDString, context.registration, context.completion))
         flushOperations()
     }
 

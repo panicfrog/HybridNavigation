@@ -67,6 +67,16 @@ export const screens: ScreenRegistry = {
 };
 ```
 
+Android 默认在键盘弹出时保持页面高度。聚焦的输入框被遮挡时，页面可以向上平移。需要让底部工具栏随键盘上移、让中间内容重新布局时，可按页面开启：
+
+```ts
+const screens: ScreenRegistry = {
+  Editor: { screen: EditorScreen, androidResizeOnKeyboard: true },
+};
+```
+
+Android 原生页面在 `YYPRouter.registerNativeScreen` 中传入 `resizeOnKeyboard = true`。iOS 页面可按需使用 `KeyboardAvoidingView`。
+
 ### 2. 挂载根容器
 
 ```tsx
